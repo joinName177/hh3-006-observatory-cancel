@@ -45,13 +45,22 @@ func (o *Observatory) Refresh(ctx context.Context, subscriptionID string) (domai
 	if err != nil {
 		return domain.Snapshot{}, err
 	}
+	if err := ctx.Err(); err != nil {
+		return domain.Snapshot{}, err
+	}
 	for _, s := range state.Subscriptions {
 		if s.ID == subscriptionID {
 			if !s.Active(o.now()) {
 				return domain.Snapshot{}, ErrNotFound
 			}
 			snap := domain.SnapshotFor(s, state.Alerts, o.now())
-			return snap, o.store.SaveSnapshot(context.Background(), snap)
+			if err := ctx.Err(); err != nil {
+				return domain.Snapshot{}, err
+			}
+			if err := o.store.SaveSnapshot(ctx, snap); err != nil {
+				return domain.Snapshot{}, err
+			}
+			return snap, nil
 		}
 	}
 	return domain.Snapshot{}, ErrNotFound
