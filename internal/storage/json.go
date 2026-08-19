@@ -45,8 +45,14 @@ func (s *JSONStore) SaveSnapshot(ctx context.Context, snap domain.Snapshot) erro
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	state, err := s.load()
 	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	replaced := false
